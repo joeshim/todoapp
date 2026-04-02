@@ -6,6 +6,7 @@ type Todo = {
   id: number;
   text: string;
   done: boolean;
+  dueDate?: string;
 };
 
 export default function Home() {
@@ -15,6 +16,7 @@ export default function Home() {
   ]);
   const [trash, setTrash] = useState<Todo[]>([]);
   const [input, setInput] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [trashOpen, setTrashOpen] = useState(false);
 
   const addTodo = () => {
@@ -22,22 +24,16 @@ export default function Home() {
     if (!trimmed) return;
     setTodos((prev) => [
       ...prev,
-      { id: Date.now(), text: trimmed, done: false },
+      { id: Date.now(), text: trimmed, done: false, dueDate: dueDate || undefined },
     ]);
     setInput("");
+    setDueDate("");
   };
 
   const toggleTodo = (id: number) => {
     setTodos((prev) =>
       prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
     );
-  };
-
-  const deleteTodo = (id: number) => {
-    const target = todos.find((t) => t.id === id);
-    if (!target) return;
-    setTodos((prev) => prev.filter((t) => t.id !== id));
-    setTrash((prev) => [target, ...prev]);
   };
 
   const restoreTodo = (id: number) => {
@@ -47,10 +43,19 @@ export default function Home() {
     setTodos((prev) => [...prev, target]);
   };
 
+  const deleteFromTrash = (id: number) => {
+    setTrash((prev) => prev.filter((t) => t.id !== id));
+  };
+
   const clearCompleted = () => {
     const completed = todos.filter((t) => t.done);
     setTodos((prev) => prev.filter((t) => !t.done));
     setTrash((prev) => [...completed, ...prev]);
+  };
+
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return `${d.getMonth() + 1}/${d.getDate()}`;
   };
 
   const remaining = todos.filter((t) => !t.done).length;
@@ -76,9 +81,14 @@ export default function Home() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && addTodo()}
             placeholder="新しいタスクを入力..."
             className="flex-1 px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-300 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
+          />
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="px-3 py-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition"
           />
           <button
             onClick={addTodo}
@@ -88,8 +98,18 @@ export default function Home() {
           </button>
         </div>
 
+        {/* List Header */}
+        <div
+          style={{ display: "grid", gridTemplateColumns: "2rem 4.5rem 1fr", gap: "1rem", alignItems: "center" }}
+          className="px-4 pb-2 mb-1"
+        >
+          <span className="text-xs font-medium text-slate-400">完了</span>
+          <span className="text-xs font-medium text-slate-400">期日</span>
+          <span className="text-xs font-medium text-slate-400">タスク</span>
+        </div>
+
         {/* Todo List */}
-        <div className="space-y-2">
+        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           {todos.length === 0 && (
             <div className="text-center py-12 text-slate-300 text-sm select-none">
               タスクを追加してみましょう
@@ -98,7 +118,8 @@ export default function Home() {
           {todos.map((todo) => (
             <div
               key={todo.id}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl bg-white border shadow-sm transition group ${
+              style={{ display: "grid", gridTemplateColumns: "2rem 4.5rem 1fr", gap: "1rem", alignItems: "center" }}
+              className={`px-4 py-3 rounded-xl bg-white border shadow-sm transition ${
                 todo.done ? "border-slate-100 opacity-60" : "border-slate-200"
               }`}
             >
@@ -107,21 +128,20 @@ export default function Home() {
                 checked={todo.done}
                 onChange={() => toggleTodo(todo.id)}
                 aria-label={todo.done ? "未完了に戻す" : "完了にする"}
-                className="w-4 h-4 flex-shrink-0 rounded accent-indigo-500 cursor-pointer"
+                style={{ width: "1rem", height: "1rem", accentColor: "#6366f1", cursor: "pointer" }}
               />
+              <span style={{ fontSize: "0.75rem", color: todo.done ? "#cbd5e1" : "#818cf8" }}>
+                {todo.dueDate ? formatDate(todo.dueDate) : ""}
+              </span>
               <span
-                className={`flex-1 text-sm ${
-                  todo.done ? "line-through text-slate-400" : "text-slate-700"
-                }`}
+                style={{
+                  fontSize: "0.875rem",
+                  color: todo.done ? "#94a3b8" : "#334155",
+                  textDecoration: todo.done ? "line-through" : "none",
+                }}
               >
                 {todo.text}
               </span>
-              <button
-                onClick={() => deleteTodo(todo.id)}
-                className="opacity-0 group-hover:opacity-100 text-xs text-slate-300 hover:text-rose-400 transition"
-              >
-                削除
-              </button>
             </div>
           ))}
         </div>
@@ -156,6 +176,11 @@ export default function Home() {
                     key={todo.id}
                     className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-100"
                   >
+                    {todo.dueDate && (
+                      <span className="text-xs text-slate-300 flex-shrink-0">
+                        {formatDate(todo.dueDate)}
+                      </span>
+                    )}
                     <span className="flex-1 text-sm text-slate-400 line-through">
                       {todo.text}
                     </span>
@@ -164,6 +189,12 @@ export default function Home() {
                       className="text-xs text-indigo-400 hover:text-indigo-600 transition"
                     >
                       復元
+                    </button>
+                    <button
+                      onClick={() => deleteFromTrash(todo.id)}
+                      className="text-xs text-slate-300 hover:text-rose-400 transition"
+                    >
+                      削除
                     </button>
                   </div>
                 ))}
